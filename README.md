@@ -1,6 +1,28 @@
 # PLEROMA
 
-PLEROMA is a Windows tool for exploring Mandelbrot and Julia fractals. Adjust the signed Julia constants, hue, and iteration limit, then render the viewport. Save a JSON preset to preserve the settings or export the current image as a PNG.
+PLEROMA is a Windows studio for exploring **27 fractal types across five families**. Compare the basins of attraction in a Newton fractal, experiment with the previous-step term in Phoenix, or explore the folds of Burning Ship. Every type starts with its own viewport and two controls labeled for the equation you’re working with.
+
+![Pleroma displaying a quartic Newton fractal beside its relaxation and damping controls](docs/images/pleroma-newton.png)
+
+*Quartic Newton shows the basins of attraction for the four roots of z⁴ − 1. Studio capture from the portfolio walkthrough.*
+
+## The fractal catalog
+
+| Family | Built-in types |
+| --- | --- |
+| Axiom | Mandelbrot, Multibrot³, Multibrot⁴, Multibrot⁵, Julia, MultiJulia³ |
+| Fractura | Burning Ship, Tricorn, Celtic, Buffalo, Perp. Mandelbrot, Perp. Burning Ship |
+| Radix | Newton z³ − 1, Newton z⁴ − 1, Nova |
+| Exotica | Phoenix, Magnet I, Magnet II, Barnsley I, Barnsley II, Barnsley III, Feather, Collatz |
+| Transcendens | Lambda, Manowar, Mandel sin, Glynn z¹·⁵ |
+
+Drag to pan and scroll to zoom around the pointer. Adjust the equation’s parameters, hue, and iteration limit as the viewport updates. Save the equation, parameter values, and viewport bounds in a JSON preset or export the resolved image as a PNG.
+
+![Pleroma displaying a Phoenix fractal beside its real and imaginary inertia controls](docs/images/pleroma-phoenix.png)
+
+*Phoenix uses both the current iterate and the previous one. Its controls change the real and imaginary inertia values. Studio capture from the portfolio walkthrough.*
+
+[Fractal catalog and default parameters](sources/FERRUM/COMPLETE/pleroma/src/pleroma_types.h) · [Iteration kernels](sources/FERRUM/COMPLETE/pleroma/src/pleroma_engine.cpp) · [Portfolio walkthrough](https://ostella.design/applications/pleroma/)
 
 ## Run on Windows
 
@@ -11,6 +33,10 @@ Download `pleroma.exe` for Windows x64 from the [preview release](https://github
 - Press **F11** for full screen.
 
 See the [build guide](build.md) for static Qt source, Windows build instructions, and tests.
+
+## Gradus identity
+
+**SOLUTOR · The Solver.** Pleroma belongs here because it makes the behavior of an equation visible. Explore where an iteration escapes or converges, then see how that result changes with the starting point and the parameters. [Explore the Gradus identities](https://github.com/OstellaDesign#gradus-identities)
 
 ## About this project
 
