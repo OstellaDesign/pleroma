@@ -355,9 +355,9 @@ void SolutorStudio::buildSidebar(QVBoxLayout *lay, const QColor &identityC1) {
 
     /* ---- Commands ---- */
     const auto commandStyle = [&](bool primary) {
-        const QColor accent = primary ? Palette::VENENUM : identityC1;
-        const QColor surface = Armistice::blend(Palette::SERAPH, accent, primary ? 0.11 : 0.0);
-        const QColor border = primary ? Armistice::blend(Palette::SERAPH, accent, 0.32)
+        const QColor accent = identityC1;
+        const QColor surface = Armistice::blend(Palette::SERAPH, accent, primary ? 0.14 : 0.0);
+        const QColor border = primary ? Armistice::blend(Palette::SERAPH, accent, 0.44)
                                       : Palette::EIGENGRAU;
         return QStringLiteral(
             "QPushButton { font-family:'Inter','Segoe UI'; font-size:11px; font-weight:%1;"
