@@ -274,7 +274,7 @@ void SolutorStudio::buildSidebar(QVBoxLayout *lay, const QColor &identityC1) {
     m_param1Value->setFixedWidth(readoutWidth);
     m_param1Value->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
     m_param1Value->setStyleSheet(QString(
-        "font-family: 'JetBrains Mono', monospace; font-size: 12px;"
+        "font-family: 'JetBrains Mono', 'Consolas', monospace; font-size: 12px;"
         "color: %1; background: transparent;"
     ).arg(toHex(Palette::PRUINA)));
     p1L->addWidget(m_param1Slider, 1);
@@ -398,7 +398,7 @@ void SolutorStudio::buildSidebar(QVBoxLayout *lay, const QColor &identityC1) {
     m_metaLabel->setAlignment(Qt::AlignTop | Qt::AlignLeft);
     m_metaLabel->setMinimumHeight(80);
     m_metaLabel->setStyleSheet(QString(
-        "font-family: 'JetBrains Mono', monospace; font-size: 11px;"
+        "font-family: 'JetBrains Mono', 'Consolas', monospace; font-size: 11px;"
         "color: %1; background: transparent;"
     ).arg(toHex(Palette::CINIS)));
     auto* viewportDetails = new Armistice::ArmisticeDisclosure("VIEWPORT DETAILS", QString(), identityC1);
@@ -687,7 +687,7 @@ void SolutorStudio::keyPressEvent(QKeyEvent *event) {
         close(); return;
     }
     if (k == Qt::Key_F || k == Qt::Key_F11) {
-        if (isFullScreen()) showNormal(); else showFullScreen();
+        if (isMaximized()) showNormal(); else showMaximized();
         return;
     }
     if ((k == Qt::Key_Return || k == Qt::Key_Enter)) {

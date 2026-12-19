@@ -27,3 +27,7 @@ ctest --test-dir build/onefile --output-on-failure --no-tests=error
 ```
 
 The static build creates `build/onefile/pleroma.exe`. The EXTERNAL profile bundles the application’s UI assets and uses portable storage for settings and default exports.
+
+## Desktop fonts and testing
+
+The executable includes Inter, Cinzel Bold and JetBrains Mono Regular. Their SIL Open Font License notices are in [the font directory](sources/FERRUM/CORE/resources/fonts). The Windows icon is embedded in the executable. Keep `ARMISTICE_QA_HOOKS=OFF` for distribution. Local developers can enable it for automated captures and interaction tests.
