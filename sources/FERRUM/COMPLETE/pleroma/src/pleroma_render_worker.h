@@ -2,25 +2,24 @@
  * PLEROMA RENDER WORKER -- Latest-only fractal render coordinator.
  *
  * Every request is an immutable value snapshot. A newer epoch replaces queued
- * work and cooperatively cancels the in-flight render. The owned QThread is
+ * work and cooperatively cancels the in-flight render. The owned thread is
  * joined without a timeout before destruction.
  *
  * ARMISTICE Protocol // SOLUTOR // THE SOLVER
  */
 #pragma once
 
+#include "armistice/armistice_latest_job.h"
 #include "pleroma_types.h"
 
 #include <QColor>
 #include <QImage>
 #include <QObject>
 #include <QString>
-#include <QThread>
 #include <QtGlobal>
 
 #include <atomic>
 #include <chrono>
-#include <condition_variable>
 #include <functional>
 #include <memory>
 #include <mutex>
@@ -82,7 +81,7 @@ private:
     quint64 m_hits = 0;
 };
 
-class RenderWorker final : public QThread {
+class RenderWorker final : public QObject {
     Q_OBJECT
 public:
     using CancellationFlag = std::atomic_bool;
@@ -105,6 +104,7 @@ public:
 
     /* Cooperative stop followed by an unbounded terminal join. Idempotent. */
     void shutdown();
+    bool isRunning() const noexcept { return m_jobs.isRunning(); }
 
     quint64 latestEpoch() const noexcept;
     static bool ownsEpoch(quint64 completed, quint64 latest) noexcept;
@@ -115,22 +115,9 @@ public:
 signals:
     void resultReady(pleroma::RenderResult result);
 
-protected:
-    void run() override;
-
 private:
-    quint64 nextEpochLocked() noexcept;
-
     Operation m_operation;
-    mutable std::mutex m_mutex;
-    std::condition_variable m_ready;
-    std::condition_variable m_idle;
-    std::optional<RenderRequest> m_pending;
-    std::shared_ptr<CancellationFlag> m_runningCancellation;
-    quint64 m_nextEpoch = 0;
-    std::atomic<quint64> m_latestEpoch{0};
-    bool m_running = false;
-    bool m_stopping = false;
+    Armistice::LatestJob m_jobs;
 };
 
 } // namespace pleroma

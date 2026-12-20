@@ -190,7 +190,7 @@ RenderResult EscapeFieldCache::render(const RenderRequest &request,
 }
 
 RenderWorker::RenderWorker(Operation operation, QObject *parent)
-    : QThread(parent)
+    : QObject(parent)
     , m_operation(std::move(operation))
 {
     qRegisterMetaType<pleroma::RenderResult>("pleroma::RenderResult");
@@ -201,7 +201,6 @@ RenderWorker::RenderWorker(Operation operation, QObject *parent)
             return cache->render(request, cancellation);
         };
     }
-    start();
 }
 
 RenderWorker::~RenderWorker()
@@ -209,108 +208,13 @@ RenderWorker::~RenderWorker()
     shutdown();
 }
 
-quint64 RenderWorker::nextEpochLocked() noexcept
-{
-    ++m_nextEpoch;
-    if (m_nextEpoch == 0) ++m_nextEpoch;
-    return m_nextEpoch;
-}
-
 quint64 RenderWorker::submit(RenderRequest request)
 {
-    std::lock_guard<std::mutex> lock(m_mutex);
-    if (m_stopping) return 0;
-
-    request.epoch = nextEpochLocked();
-    const quint64 epoch = request.epoch;
-    m_latestEpoch.store(epoch, std::memory_order_release);
-    m_pending = std::move(request);
-    if (m_runningCancellation) {
-        m_runningCancellation->store(true, std::memory_order_release);
-    }
-    m_ready.notify_one();
-    return epoch;
-}
-
-quint64 RenderWorker::invalidate()
-{
-    std::lock_guard<std::mutex> lock(m_mutex);
-    if (m_stopping) return 0;
-
-    const quint64 epoch = nextEpochLocked();
-    m_latestEpoch.store(epoch, std::memory_order_release);
-    m_pending.reset();
-    if (m_runningCancellation) {
-        m_runningCancellation->store(true, std::memory_order_release);
-    }
-    if (!m_running) m_idle.notify_all();
-    return epoch;
-}
-
-void RenderWorker::shutdown()
-{
-    {
-        std::lock_guard<std::mutex> lock(m_mutex);
-        if (!m_stopping) {
-            m_stopping = true;
-            m_latestEpoch.store(nextEpochLocked(), std::memory_order_release);
-            m_pending.reset();
-            if (m_runningCancellation) {
-                m_runningCancellation->store(true, std::memory_order_release);
-            }
-            m_ready.notify_all();
-        }
-    }
-
-    /* A bounded wait only relocates the lifetime race. Every production loop
-       polls cancellation, so terminal teardown deliberately waits to join. */
-    if (QThread::currentThread() == this) {
-        qFatal("PLEROMA RenderWorker cannot be destroyed from its own thread");
-    }
-    wait();
-}
-
-quint64 RenderWorker::latestEpoch() const noexcept
-{
-    return m_latestEpoch.load(std::memory_order_acquire);
-}
-
-bool RenderWorker::ownsEpoch(quint64 completed, quint64 latest) noexcept
-{
-    return completed != 0 && completed == latest;
-}
-
-bool RenderWorker::waitUntilIdle(std::chrono::milliseconds timeout)
-{
-    std::unique_lock<std::mutex> lock(m_mutex);
-    return m_idle.wait_for(lock, timeout, [this]() {
-        return !m_running && !m_pending.has_value();
-    });
-}
-
-void RenderWorker::run()
-{
-    for (;;) {
-        RenderRequest request;
-        std::shared_ptr<CancellationFlag> cancellation;
-
-        {
-            std::unique_lock<std::mutex> lock(m_mutex);
-            m_ready.wait(lock, [this]() {
-                return m_stopping || m_pending.has_value();
-            });
-            if (m_stopping) break;
-
-            request = std::move(*m_pending);
-            m_pending.reset();
-            cancellation = std::make_shared<CancellationFlag>(false);
-            m_runningCancellation = cancellation;
-            m_running = true;
-        }
-
+    return m_jobs.submitPreview([this, request = std::move(request)](const auto& token) mutable {
+        request.epoch = token.generation;
         RenderResult result;
         try {
-            result = m_operation(request, *cancellation);
+            result = m_operation(request, *token.stop);
         } catch (const std::exception &exception) {
             result = terminalResult(request, RenderStatus::Failed,
                                     QString::fromUtf8(exception.what()));
@@ -319,31 +223,23 @@ void RenderWorker::run()
                                     QStringLiteral("render operation failed unexpectedly"));
         }
         result.epoch = request.epoch;
-        if (cancellation->load(std::memory_order_acquire)) {
-            result.status = RenderStatus::Cancelled;
-            result.image = {};
-        }
+        if (!token.cancelled() && result.status != RenderStatus::Cancelled
+            && ownsEpoch(request.epoch, latestEpoch())) emit resultReady(std::move(result));
+    });
+}
 
-        bool publish = false;
-        {
-            std::lock_guard<std::mutex> lock(m_mutex);
-            publish = !m_stopping && result.status != RenderStatus::Cancelled &&
-                      ownsEpoch(request.epoch,
-                                m_latestEpoch.load(std::memory_order_acquire));
-            if (m_runningCancellation == cancellation) {
-                m_runningCancellation.reset();
-                m_running = false;
-            }
-            if (!m_pending.has_value()) m_idle.notify_all();
-        }
+quint64 RenderWorker::invalidate() { return m_jobs.invalidatePreview(); }
+void RenderWorker::shutdown() { m_jobs.drain(); }
+quint64 RenderWorker::latestEpoch() const noexcept { return m_jobs.latestPreview(); }
 
-        if (publish) emit resultReady(std::move(result));
-    }
+bool RenderWorker::ownsEpoch(quint64 completed, quint64 latest) noexcept
+{
+    return completed != 0 && completed == latest;
+}
 
-    std::lock_guard<std::mutex> lock(m_mutex);
-    m_runningCancellation.reset();
-    m_running = false;
-    m_idle.notify_all();
+bool RenderWorker::waitUntilIdle(std::chrono::milliseconds timeout)
+{
+    return m_jobs.waitUntilIdle(timeout);
 }
 
 } // namespace pleroma

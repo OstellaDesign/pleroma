@@ -54,14 +54,8 @@ int main(int argc, char *argv[]) {
     app.setStyleSheet(Armistice::mundaneCss());
     Armistice::Logger::init("PLEROMA");
 
-    auto *launcher = new SolutorLauncher;
-
-    QObject::connect(launcher, &ArmisticeLauncher::launched,
-                     [](const QString &) {
-        auto *studio = new SolutorStudio;
-        studio->show();
+    SolutorLauncher launcher;
+    return Armistice::runApp(launcher, [](const QString&) {
+        return new SolutorStudio;
     });
-
-    launcher->show();
-    return app.exec();
 }

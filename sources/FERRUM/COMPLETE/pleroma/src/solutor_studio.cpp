@@ -13,8 +13,10 @@
  * ARMISTICE Protocol // SOLUTOR // THE SOLVER
  */
 
+#include "armistice/armistice_dialog.h"
+#include "armistice/armistice_ui_state.h"
+#include "armistice/armistice_export_notice.h"
 #include "solutor_studio.h"
-#include <QMessageBox>
 #include "armistice/armistice_paths.h"
 
 #include "pleroma_export.h"
@@ -135,7 +137,7 @@ SolutorStudio::SolutorStudio(QWidget *parent)
 {
     setWindowTitle("PLEROMA // The Solver");
     applyWindowPreset(this, WindowPreset::Canvas);
-    armisticeFramelessSetup(this);
+    armisticeFramelessSetup(this, WindowKey::CloseX | WindowKey::Maximize);
     setStatusBar(nullptr);
     setAttribute(Qt::WA_TranslucentBackground, false);
     setAttribute(Qt::WA_DeleteOnClose);   // QA-swarm fix: parentless window must self-delete on close (no leak; tears down m_recomputeTimer)
@@ -149,16 +151,6 @@ SolutorStudio::SolutorStudio(QWidget *parent)
     m_titleBar = new ArmisticeTitleBar(this, "PLEROMA", IDENTITY_LAT);
     rootLayout->addWidget(m_titleBar);
 
-    connect(m_titleBar, &ArmisticeTitleBar::minimizeClicked, this, [this]() {
-        ArmisticeAnim::minimize(this);
-    });
-    connect(m_titleBar, &ArmisticeTitleBar::maximizeClicked, this, [this]() {
-        if (isMaximized()) ArmisticeAnim::unmaximize(this);
-        else               ArmisticeAnim::maximize(this);
-    });
-    connect(m_titleBar, &ArmisticeTitleBar::closeClicked, this, [this]() {
-        ArmisticeAnim::closeFade(this);   // fade-to-void, mirror of minimize
-    });
 
     QWidget *content = new QWidget;
     QHBoxLayout *contentLayout = new QHBoxLayout(content);
@@ -268,24 +260,18 @@ void SolutorStudio::buildSidebar(QVBoxLayout *lay, const QColor &identityC1) {
     ).arg(toHex(Palette::CINIS)));
     lay->addWidget(m_param1Label);
 
-    QWidget *p1Row = new QWidget;
-    p1Row->setStyleSheet("background: transparent;");
-    auto *p1L = new QHBoxLayout(p1Row); p1L->setContentsMargins(0,0,0,0); p1L->setSpacing(8);
     m_param1Slider = new PleromaSlider(PleromaSlider::Origin::Zero);
     m_param1Slider->setRange(0, 1000);
     m_param1Slider->setValue(toSlider(0.0));
     if (!highContrast) m_param1Slider->setStyleSheet(Armistice::sliderCss(Palette::VENENUM));
     connect(m_param1Slider, &QSlider::valueChanged, this, &SolutorStudio::onParam1Changed);
     m_param1Value = new QLabel("0.000");
-    m_param1Value->setFixedWidth(readoutWidth);
-    m_param1Value->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
     m_param1Value->setStyleSheet(QString(
         "font-family: 'JetBrains Mono', 'Consolas', monospace; font-size: 12px;"
         "color: %1; background: transparent;"
     ).arg(toHex(Palette::PRUINA)));
-    p1L->addWidget(m_param1Slider, 1);
-    p1L->addWidget(m_param1Value);
-    lay->addWidget(p1Row);
+    lay->addWidget(Armistice::SliderRow::readout(m_param1Slider, m_param1Value,
+                                                 readoutWidth, nullptr, true));
 
     /* ---- Parameter 2 ---- */
     m_param2Label = new QLabel("JULIA SEED IM");
@@ -295,28 +281,19 @@ void SolutorStudio::buildSidebar(QVBoxLayout *lay, const QColor &identityC1) {
     ).arg(toHex(Palette::CINIS)));
     lay->addWidget(m_param2Label);
 
-    QWidget *p2Row = new QWidget;
-    p2Row->setStyleSheet("background: transparent;");
-    auto *p2L = new QHBoxLayout(p2Row); p2L->setContentsMargins(0,0,0,0); p2L->setSpacing(8);
     m_param2Slider = new PleromaSlider(PleromaSlider::Origin::Zero);
     m_param2Slider->setRange(0, 1000);
     m_param2Slider->setValue(toSlider(0.0));
     m_param2Slider->setStyleSheet(m_param1Slider->styleSheet());
     connect(m_param2Slider, &QSlider::valueChanged, this, &SolutorStudio::onParam2Changed);
     m_param2Value = new QLabel("0.000");
-    m_param2Value->setFixedWidth(readoutWidth);
-    m_param2Value->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
     m_param2Value->setStyleSheet(m_param1Value->styleSheet());
-    p2L->addWidget(m_param2Slider, 1);
-    p2L->addWidget(m_param2Value);
-    lay->addWidget(p2Row);
+    lay->addWidget(Armistice::SliderRow::readout(m_param2Slider, m_param2Value,
+                                                 readoutWidth, nullptr, true));
 
     /* ---- Hue + Iter ---- */
     lay->addWidget(new ArmisticeSectionLabel("DETAIL & COLOR"));
 
-    QWidget *hRow = new QWidget;
-    hRow->setStyleSheet("background: transparent;");
-    auto *hL = new QHBoxLayout(hRow); hL->setContentsMargins(0,0,0,0); hL->setSpacing(8);
     QLabel *hueKey = new QLabel("HUE");
     hueKey->setFixedWidth(inlineLabelWidth);
     hueKey->setStyleSheet(QString(
@@ -330,17 +307,10 @@ void SolutorStudio::buildSidebar(QVBoxLayout *lay, const QColor &identityC1) {
     m_hueSlider->setStyleSheet(m_param1Slider->styleSheet());
     connect(m_hueSlider, &QSlider::valueChanged, this, &SolutorStudio::onHueChanged);
     m_hueValue = new QLabel("0.00");
-    m_hueValue->setFixedWidth(readoutWidth);
-    m_hueValue->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
     m_hueValue->setStyleSheet(m_param1Value->styleSheet());
-    hL->addWidget(hueKey);
-    hL->addWidget(m_hueSlider, 1);
-    hL->addWidget(m_hueValue);
-    lay->addWidget(hRow);
+    lay->addWidget(Armistice::SliderRow::readout(m_hueSlider, m_hueValue,
+                                                 readoutWidth, hueKey, true));
 
-    QWidget *iRow = new QWidget;
-    iRow->setStyleSheet("background: transparent;");
-    auto *iL = new QHBoxLayout(iRow); iL->setContentsMargins(0,0,0,0); iL->setSpacing(8);
     QLabel *iKey = new QLabel("ITER");
     iKey->setFixedWidth(inlineLabelWidth);
     iKey->setStyleSheet(hueKey->styleSheet());
@@ -351,13 +321,9 @@ void SolutorStudio::buildSidebar(QVBoxLayout *lay, const QColor &identityC1) {
     m_iterSlider->setStyleSheet(m_param1Slider->styleSheet());
     connect(m_iterSlider, &QSlider::valueChanged, this, &SolutorStudio::onIterChanged);
     m_iterValue = new QLabel("256");
-    m_iterValue->setFixedWidth(readoutWidth);
-    m_iterValue->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
     m_iterValue->setStyleSheet(m_param1Value->styleSheet());
-    iL->addWidget(iKey);
-    iL->addWidget(m_iterSlider, 1);
-    iL->addWidget(m_iterValue);
-    lay->addWidget(iRow);
+    lay->addWidget(Armistice::SliderRow::readout(m_iterSlider, m_iterValue,
+                                                 readoutWidth, iKey, true));
 
     /* ---- Commands ---- */
     const auto commandStyle = [&](bool primary) {
@@ -607,7 +573,7 @@ void SolutorStudio::savePreset() {
     const QString stamp =
         pleroma::presetTimestampToken(QDateTime::currentDateTime());
     const QString outDir = Armistice::Paths::exportPath(QStringLiteral("CANON/MATERIA/APP/PLEROMA/PRESETS"));
-    if (outDir.isEmpty()) { QMessageBox::warning(this, "Export unavailable", "No writable export directory is available. Check user-profile permissions."); return; }
+    if (outDir.isEmpty()) { Armistice::warning(this, "Export unavailable", "No writable export directory is available. Check user-profile permissions."); return; }
 
     double xMin, xMax, yMin, yMax;
     m_canvas->getViewport(xMin, xMax, yMin, yMax);
@@ -655,12 +621,11 @@ void SolutorStudio::exportPng() {
         if (m_toast) m_toast->show("EXPORT WAITING FOR CURRENT RENDER");
         return;
     }
-    const QString stamp = QDateTime::currentDateTime().toString("yyyyMMdd_HHmmss");
-    const QString defaultName = QString("PLEROMA_%1_%2.png")
-        .arg(QString(pleroma::fractalName(m_type)).replace(" ", "_"))
-        .arg(stamp);
-    const QString outDir = Armistice::Paths::exportPath(QStringLiteral("CANON/MATERIA/APP/PLEROMA"));
-    if (outDir.isEmpty()) { QMessageBox::warning(this, "Export unavailable", "No writable export directory is available. Check user-profile permissions."); return; }
+    const Armistice::UiState ui(QStringLiteral("pleroma"));
+    const QString defaultName = Armistice::exportPngName(QStringLiteral("PLEROMA"), QString(pleroma::fractalName(m_type)));
+    const QString outDir = ui.exportFolder(
+        Armistice::Paths::exportPath(QStringLiteral("CANON/MATERIA/APP/PLEROMA")));
+    if (outDir.isEmpty()) { Armistice::warning(this, "Export unavailable", "No writable export directory is available. Check user-profile permissions."); return; }
     QDir().mkpath(outDir);
     const QString path = QFileDialog::getSaveFileName(this,
         "Export PNG", outDir + "/" + defaultName, "PNG Image (*.png)");
@@ -673,7 +638,8 @@ void SolutorStudio::exportPng() {
        fails; surface the concrete failure instead of a generic write error. */
     QString exportError;
     if (m_canvas->exportPng(path, &exportError)) {
-        if (m_toast) m_toast->show(QString("SECURED: %1").arg(QFileInfo(path).fileName()));
+        ui.rememberExport(path);
+        Armistice::showExportNotice(this, path);
     } else if (m_toast) {
         if (exportError.isEmpty()) exportError = QStringLiteral("COULD NOT WRITE PNG");
         m_toast->show(QStringLiteral("EXPORT FAILED: %1").arg(exportError.toUpper()));
@@ -695,16 +661,7 @@ void SolutorStudio::keyPressEvent(QKeyEvent *event) {
             if (m_toast) m_toast->show(tr("Stopped"));
             return;
         }
-        const qint64 now = QDateTime::currentMSecsSinceEpoch();
-        if (now - m_lastEscTime < 500) { close(); return; }
-        m_lastEscTime = now;
-        return;
-    }
-    if (k == Qt::Key_X && !(event->modifiers() & Qt::ControlModifier)) {
-        close(); return;
-    }
-    if (k == Qt::Key_F || k == Qt::Key_F11) {
-        if (isMaximized()) showNormal(); else showMaximized();
+        Armistice::confirmEscape(this, event);
         return;
     }
     if ((k == Qt::Key_Return || k == Qt::Key_Enter)) {
