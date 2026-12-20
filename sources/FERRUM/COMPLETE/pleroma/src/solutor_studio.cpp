@@ -13,6 +13,7 @@
  * ARMISTICE Protocol // SOLUTOR // THE SOLVER
  */
 
+#include "armistice/armistice_studio_style.h"
 #include "armistice/armistice_dialog.h"
 #include "armistice/armistice_ui_state.h"
 #include "armistice/armistice_export_notice.h"
@@ -326,27 +327,8 @@ void SolutorStudio::buildSidebar(QVBoxLayout *lay, const QColor &identityC1) {
                                                  readoutWidth, iKey, true));
 
     /* ---- Commands ---- */
-    const auto commandStyle = [&](bool primary) {
-        const QColor accent = identityC1;
-        const QColor surface = Armistice::blend(Palette::SERAPH, accent, primary ? 0.14 : 0.0);
-        const QColor border = primary ? Armistice::blend(Palette::SERAPH, accent, 0.44)
-                                      : Palette::EIGENGRAU;
-        return QStringLiteral(
-            "QPushButton { font-family:'Inter','Segoe UI'; font-size:11px; font-weight:%1;"
-            " letter-spacing:1.5px; color:%2; background:%3;"
-            " border:1px solid %4; border-radius:3px; padding:5px 12px; }"
-            "QPushButton:hover { background:%5; }"
-            "QPushButton:pressed { background:%6; }"
-            "QPushButton:focus { border-color:%7; }"
-            "QPushButton:disabled { color:%8; background:%9; border-color:%4; }")
-            .arg(primary ? QStringLiteral("700") : QStringLiteral("600"),
-                 toHex(primary ? Palette::PRUINA : Palette::ASPHODEL), toHex(surface), toHex(border),
-                 toHex(Armistice::blend(surface, accent, 0.11)),
-                 toHex(Armistice::blend(surface, accent, 0.20)), focusColor,
-                 toHex(Palette::CINIS), toHex(Palette::SERAPH));
-    };
-    const QString primaryStyle = highContrast ? QString() : commandStyle(true);
-    const QString secondaryStyle = highContrast ? QString() : commandStyle(false);
+    const QString primaryStyle = Armistice::studioCommandCss(identityC1, true);
+    const QString secondaryStyle = Armistice::studioCommandCss(identityC1);
     const auto addCommand = [&](const QString &label, const QString &hint, auto action, bool primary = false) {
         auto *button = new QPushButton(label);
         button->setMinimumHeight(36);
@@ -358,9 +340,9 @@ void SolutorStudio::buildSidebar(QVBoxLayout *lay, const QColor &identityC1) {
         return button;
     };
 
-    m_btnRecompute = addCommand(tr("RESOLVE"), tr("Render the current viewport (Enter)"),
+    m_btnRecompute = addCommand(tr("Resolve"), tr("Render the current viewport (Enter)"),
                                 &SolutorStudio::recompute, true);
-    m_btnReset = addCommand(tr("RESET VIEWPORT"), tr("Reset pan and zoom for this fractal (R)"),
+    m_btnReset = addCommand(tr("Reset viewport"), tr("Reset pan and zoom for this fractal (R)"),
                             &SolutorStudio::resetViewport);
 
     /* ---- Metadata ---- */
@@ -373,13 +355,13 @@ void SolutorStudio::buildSidebar(QVBoxLayout *lay, const QColor &identityC1) {
         "font-family: 'JetBrains Mono', 'Consolas', monospace; font-size: 11px;"
         "color: %1; background: transparent;"
     ).arg(toHex(Palette::CINIS)));
-    auto* viewportDetails = new Armistice::ArmisticeDisclosure("VIEWPORT DETAILS", QString(), identityC1);
+    auto* viewportDetails = new Armistice::ArmisticeDisclosure("Viewport details", QString(), identityC1);
     viewportDetails->setToolTip(QStringLiteral("Viewport bounds and render coordinates"));
     viewportDetails->setBody(m_metaLabel);
     lay->addWidget(viewportDetails);
 
     lay->addStretch(1);
-    m_btnSave = addCommand(tr("SAVE PRESET"), tr("Save the current fractal settings (Ctrl+S)"),
+    m_btnSave = addCommand(tr("Save preset"), tr("Save the current fractal settings (Ctrl+S)"),
                             &SolutorStudio::savePreset);
     m_btnExport = addCommand(tr("Export PNG"), tr("Export the current render as PNG (Ctrl+E)"),
                               &SolutorStudio::exportPng);
