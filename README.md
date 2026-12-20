@@ -26,7 +26,7 @@ Drag to pan and scroll to zoom around the pointer. Adjust the equation’s param
 
 ## Run on Windows
 
-Download `pleroma.exe` for Windows x64 from the [preview release](https://github.com/OstellaDesign/pleroma/releases/tag/v0.1.3). Open it from a writable folder and press **1** to enter the studio. The executable includes Qt and keeps its portable settings beside the app.
+Download `pleroma.exe` for Windows x64 from the [preview release](https://github.com/OstellaDesign/pleroma/releases/tag/v0.1.4). Open it from a writable folder and press **1** to enter the studio. The executable includes Qt and keeps its portable settings beside the app.
 
 - Press **Enter** to render and **R** to reset the viewport.
 - Press **Ctrl+S** to save a preset and **Ctrl+E** to export the current render.

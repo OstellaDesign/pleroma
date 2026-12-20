@@ -415,7 +415,7 @@ void SolutorStudio::buildSidebar(QVBoxLayout *lay, const QColor &identityC1) {
     lay->addStretch(1);
     m_btnSave = addCommand(tr("SAVE PRESET"), tr("Save the current fractal settings (Ctrl+S)"),
                             &SolutorStudio::savePreset);
-    m_btnExport = addCommand(tr("EXPORT PNG"), tr("Export the current render as PNG (Ctrl+E)"),
+    m_btnExport = addCommand(tr("Export PNG"), tr("Export the current render as PNG (Ctrl+E)"),
                               &SolutorStudio::exportPng);
 }
 
@@ -663,7 +663,7 @@ void SolutorStudio::exportPng() {
     if (outDir.isEmpty()) { QMessageBox::warning(this, "Export unavailable", "No writable export directory is available. Check user-profile permissions."); return; }
     QDir().mkpath(outDir);
     const QString path = QFileDialog::getSaveFileName(this,
-        "Secure PNG", outDir + "/" + defaultName, "PNG Image (*.png)");
+        "Export PNG", outDir + "/" + defaultName, "PNG Image (*.png)");
     if (path.isEmpty()) return;
     if (!exportIsCurrent()) {
         if (m_toast) m_toast->show("EXPORT ABORTED: RENDER CHANGED");
