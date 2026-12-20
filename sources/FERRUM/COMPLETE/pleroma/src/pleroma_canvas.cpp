@@ -26,11 +26,13 @@ PleromaCanvas::PleromaCanvas(QWidget *parent)
 }
 
 void PleromaCanvas::setImage(const QImage &img) {
+    m_dragOffset = {};
     m_img = img;
     update();
 }
 
 void PleromaCanvas::setViewport(double xMin, double xMax, double yMin, double yMax) {
+    m_dragOffset = {};
     m_xMin = xMin; m_xMax = xMax;
     m_yMin = yMin; m_yMax = yMax;
 }
@@ -40,20 +42,27 @@ void PleromaCanvas::getViewport(double &xMin, double &xMax, double &yMin, double
     yMin = m_yMin; yMax = m_yMax;
 }
 
+void PleromaCanvas::resizeEvent(QResizeEvent *event) {
+    QWidget::resizeEvent(event);
+    if (!m_dragging) emit viewportChanged(m_xMin, m_xMax, m_yMin, m_yMax);
+}
+
 void PleromaCanvas::paintEvent(QPaintEvent *) {
     QPainter p(this);
     p.fillRect(rect(), m_bg);
     if (m_img.isNull()) return;
     /* Scale to fit preserving aspect */
-    const QImage scaled = m_img.scaled(size(), Qt::KeepAspectRatio, Qt::SmoothTransformation);
-    const int x = (width()  - scaled.width())  / 2;
-    const int y = (height() - scaled.height()) / 2;
-    p.drawImage(x, y, scaled);
+    const QSize fitted = m_img.size().scaled(size(), Qt::KeepAspectRatio);
+    const QPoint origin((width() - fitted.width()) / 2, (height() - fitted.height()) / 2);
+    p.setRenderHint(QPainter::SmoothPixmapTransform, !m_dragging);
+    p.drawImage(QRect(origin + m_dragOffset.toPoint(), fitted), m_img);
 }
 
 void PleromaCanvas::mousePressEvent(QMouseEvent *ev) {
     if (ev->button() == Qt::LeftButton) {
         m_dragging = true;
+        m_priorOffset = m_dragOffset;
+        emit dragStarted();
         m_dragStartPx = ev->position();
         m_dragStartXmin = m_xMin; m_dragStartXmax = m_xMax;
         m_dragStartYmin = m_yMin; m_dragStartYmax = m_yMax;
@@ -65,6 +74,7 @@ void PleromaCanvas::mouseMoveEvent(QMouseEvent *ev) {
     if (!m_dragging) return;
     if (width() <= 0 || height() <= 0) return;
     const QPointF delta = ev->position() - m_dragStartPx;
+    m_dragOffset = m_priorOffset + delta;
     const double dx = delta.x() * (m_dragStartXmax - m_dragStartXmin) / width();
     const double dy = delta.y() * (m_dragStartYmax - m_dragStartYmin) / height();
     m_xMin = m_dragStartXmin - dx;

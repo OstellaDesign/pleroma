@@ -96,6 +96,7 @@ private:
 
     QTimer m_recomputeTimer;
     std::unique_ptr<pleroma::RenderWorker> m_renderWorker;
+    bool m_renderBusy = false;
     quint64 m_requestedEpoch = 0;
     quint64 m_displayedEpoch = 0;
     bool m_closing = false;

@@ -27,9 +27,11 @@ public:
     bool hasImage() const noexcept { return !m_img.isNull(); }
 
 signals:
+    void dragStarted();
     void viewportChanged(double xMin, double xMax, double yMin, double yMax);
 
 protected:
+    void resizeEvent(QResizeEvent *event) override;
     void paintEvent(QPaintEvent *ev) override;
     void mousePressEvent(QMouseEvent *ev) override;
     void mouseMoveEvent(QMouseEvent *ev) override;
@@ -44,7 +46,7 @@ private:
     double  m_yMin = -1.25, m_yMax = 1.25;
 
     bool    m_dragging    = false;
-    QPointF m_dragStartPx;
+    QPointF m_dragStartPx, m_dragOffset, m_priorOffset;
     double  m_dragStartXmin = 0, m_dragStartXmax = 0;
     double  m_dragStartYmin = 0, m_dragStartYmax = 0;
 };

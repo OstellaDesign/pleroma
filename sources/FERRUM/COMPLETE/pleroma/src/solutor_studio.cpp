@@ -188,6 +188,12 @@ SolutorStudio::SolutorStudio(QWidget *parent)
     m_canvas->setBackgroundColor(Palette::STYGIAN);
     contentLayout->addWidget(m_canvas, 1);
 
+    connect(m_canvas, &PleromaCanvas::dragStarted, this, [this] {
+        m_recomputeTimer.stop();
+        if (m_renderWorker) m_requestedEpoch = m_renderWorker->invalidate();
+        m_renderBusy = false;
+        m_btnExport->setEnabled(false);
+    });
     connect(m_canvas, &PleromaCanvas::viewportChanged,
             this, &SolutorStudio::onViewportChanged);
 
@@ -523,6 +529,7 @@ void SolutorStudio::scheduleRecompute()
     if (m_closing || !m_renderWorker) return;
     if (m_btnExport) m_btnExport->setEnabled(false);
     m_requestedEpoch = m_renderWorker->invalidate();
+    m_renderBusy = true;
     m_recomputeTimer.start();
 }
 
@@ -551,6 +558,7 @@ void SolutorStudio::recompute() {
     request.hueShift = m_hueShift;
     request.background = Palette::STYGIAN;
 
+    m_renderBusy = true;
     m_requestedEpoch = m_renderWorker->submit(std::move(request));
     updateMetaPanel();
 }
@@ -565,6 +573,7 @@ void SolutorStudio::onRenderReady(pleroma::RenderResult result)
         return;
     }
 
+    m_renderBusy = false;
     if (result.status == pleroma::RenderStatus::Success &&
         !result.image.isNull()) {
         m_canvas->setImage(result.image);
@@ -678,6 +687,14 @@ void SolutorStudio::exportPng() {
 void SolutorStudio::keyPressEvent(QKeyEvent *event) {
     const int k = event->key();
     if (k == Qt::Key_Escape) {
+        if (event->isAutoRepeat()) return;
+        if (m_renderBusy && m_renderWorker) {
+            m_recomputeTimer.stop();
+            m_requestedEpoch = m_renderWorker->invalidate();
+            m_renderBusy = false;
+            if (m_toast) m_toast->show(tr("Stopped"));
+            return;
+        }
         const qint64 now = QDateTime::currentMSecsSinceEpoch();
         if (now - m_lastEscTime < 500) { close(); return; }
         m_lastEscTime = now;
