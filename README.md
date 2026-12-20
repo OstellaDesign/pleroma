@@ -2,6 +2,8 @@
 
 PLEROMA is a Windows studio for exploring **27 fractal types across five families**. Compare the basins of attraction in a Newton fractal, experiment with the previous-step term in Phoenix, or explore the folds of Burning Ship. Every type starts with its own viewport and two controls labeled for the equation you’re working with.
 
+[Watch Pleroma in action](https://ostella.design/applications/pleroma/)
+
 ![Pleroma displaying a quartic Newton fractal beside its relaxation and damping controls](docs/images/pleroma-newton.png)
 
 *Quartic Newton shows the basins of attraction for the four roots of z⁴ − 1. Studio capture from the portfolio walkthrough.*
@@ -22,7 +24,7 @@ Drag to pan and scroll to zoom around the pointer. Adjust the equation’s param
 
 *Phoenix uses both the current iterate and the previous one. Its controls change the real and imaginary inertia values. Studio capture from the portfolio walkthrough.*
 
-[Fractal catalog and default parameters](sources/FERRUM/COMPLETE/pleroma/src/pleroma_types.h) · [Iteration kernels](sources/FERRUM/COMPLETE/pleroma/src/pleroma_engine.cpp) · [Portfolio walkthrough](https://ostella.design/applications/pleroma/)
+[Fractal catalog and default parameters](sources/FERRUM/COMPLETE/pleroma/src/pleroma_types.h) · [Iteration kernels](sources/FERRUM/COMPLETE/pleroma/src/pleroma_engine.cpp)
 
 ## Run on Windows
 
