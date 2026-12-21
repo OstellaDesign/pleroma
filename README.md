@@ -1,4 +1,4 @@
-<a href="https://github.com/OstellaDesign/OstellaDesign/blob/main/gradus/solutor.md"><img src="https://raw.githubusercontent.com/OstellaDesign/OstellaDesign/main/assets/gradus/solutor.png" width="72" height="72" alt="SOLUTOR · The Solver" align="right"></a>
+<a href="https://github.com/OstellaDesign/OstellaDesign/blob/main/gradus/solutor.md"><img src="assets/pleroma.png" width="72" height="72" alt="Pleroma app icon" align="right"></a>
 
 # PLEROMA
 
